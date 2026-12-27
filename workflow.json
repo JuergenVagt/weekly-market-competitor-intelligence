@@ -1,0 +1,531 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "082c7cbd-13db-4341-8ad1-1688b79dfc1c",
+      "name": "Every Monday 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -176,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "company",
+              "value": "Tesla",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "competitors",
+              "value": "BYD, Volkswagen, Hyundai",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "market",
+              "value": "Electric vehicles and automotive industry in Europe",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "report_date",
+              "value": "={{ $now.toFormat(\"yyyy-MM-dd\") }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1ebf7dab-6895-4801-82a2-7994078ffb6c",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        32,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "==Company: {{ $(\"Config\").first().json.company }}\nMarket: {{ $(\"Config\").first().json.market }}\nCompetitors: {{ $(\"Config\").first().json.competitors }}\nDate: {{ $(\"Config\").first().json.report_date }}\n\nCURRENT MARKET NEWS FROM RSS FEED:\n\n{{ JSON.stringify($json) }}\n\nAnalyze the RSS news and identify all relevant developments concerning Tesla, BYD, Volkswagen, Hyundai and the European electric vehicle market.\n\nFor each relevant news item:\n- Summarize the development.\n- Identify the companies involved.\n- Explain the potential competitive impact on Tesla.\n- Assess relevance for the European market.\n- Include the publication date and source link when available.\n\nThen provide a structured competitor overview covering positioning, products, pricing, target customers, strengths, weaknesses and recent developments.\n\nClearly distinguish verified information from assumptions. Do not invent facts. If an RSS item is unrelated to the European EV market or the selected competitors, classify it as less relevant rather than presenting it as a major finding.",
+        "options": {
+          "systemMessage": "You are a competitive intelligence researcher. Produce a concise, structured, factual research brief per competitor. Do not invent facts; flag uncertainty."
+        }
+      },
+      "id": "23ba1109-532d-4c5b-8ba9-45f133697244",
+      "name": "Competitor Research Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        272,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5-6",
+          "cachedResultName": "Claude Sonnet 5.6"
+        },
+        "options": {
+          "maxTokensToSample": 2000
+        }
+      },
+      "id": "38156ec6-114e-4de9-adf5-b6b6d3fbe76c",
+      "name": "Claude (Research)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        352,
+        368
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": null,
+          "name": "YOUR_ANTHROPIC_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "==Company: {{ $(\"Config\").first().json.company }}\nMarket: {{ $(\"Config\").first().json.market }}\nCompetitors: {{ $(\"Config\").first().json.competitors }}\nDate: {{ $(\"Config\").first().json.report_date }}\n\nCOMPETITOR RESEARCH:\n{{ $(\"Competitor Research Agent\").first().json.output }}\n\nAnalyze the competitor research in relation to the European electric vehicle market.\n\nFocus on:\n- Product positioning and target customers.\n- Pricing and competitive advantages.\n- Product and technology trends.\n- Market opportunities and threats for Tesla.\n- Differences between Tesla, BYD, Volkswagen and Hyundai.\n\nClearly distinguish verified findings from assumptions. Do not invent facts. Highlight information gaps and explain their relevance.",
+        "options": {
+          "systemMessage": "You are a product and market analyst. Base your analysis on the research provided, be structured and specific."
+        }
+      },
+      "id": "093c66a3-58e9-4075-9ced-96bb941a86b4",
+      "name": "Product & Market Analysis Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        624,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5-6",
+          "cachedResultName": "Claude Sonnet 5.6"
+        },
+        "options": {
+          "maxTokensToSample": 2000
+        }
+      },
+      "id": "431a19cd-ffdd-4057-9bf5-f1f48d8840cc",
+      "name": "Claude (Analysis)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        704,
+        368
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": null,
+          "name": "YOUR_ANTHROPIC_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "==Company: {{ $(\"Config\").first().json.company }}\n\nCompetitor research:\n{{ $(\"Competitor Research Agent\").first().json.output }}\n\nProduct & market analysis:\n{{ $json.output }}\n\nCreate 5-7 prioritized strategic recommendations (what, why, expected impact, effort, timeframe), plus top risks and a 3-sentence executive summary.",
+        "options": {
+          "systemMessage": "You are a strategy consultant. Give actionable, prioritized recommendations grounded in the provided inputs."
+        }
+      },
+      "id": "d6f92cf5-657c-41cb-a907-e73c075e7796",
+      "name": "Strategy Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        976,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5-6",
+          "cachedResultName": "Claude Sonnet 5.6"
+        },
+        "options": {
+          "maxTokensToSample": 2000
+        }
+      },
+      "id": "737880e8-166e-4aa9-a41b-7b54f66dfa8e",
+      "name": "Claude (Strategy)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        1056,
+        368
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": null,
+          "name": "YOUR_ANTHROPIC_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "report_date",
+              "value": "={{ $(\"Config\").first().json.report_date }}",
+              "type": "string"
+            },
+            {
+              "id": "b2",
+              "name": "company",
+              "value": "={{ $(\"Config\").first().json.company }}",
+              "type": "string"
+            },
+            {
+              "id": "b3",
+              "name": "competitors",
+              "value": "={{ $(\"Config\").first().json.competitors }}",
+              "type": "string"
+            },
+            {
+              "id": "b4",
+              "name": "competitor_research",
+              "value": "={{ $(\"Competitor Research Agent\").first().json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "b5",
+              "name": "product_market_analysis",
+              "value": "={{ $(\"Product & Market Analysis Agent\").first().json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "b6",
+              "name": "strategic_recommendations",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "b7",
+              "name": "full_report",
+              "value": "==# Market Intelligence Report - {{ $(\"Config\").first().json.report_date }}\n\n## Competitor Research\n{{ $(\"Competitor Research Agent\").first().json.output }}\n\n## Product & Market Analysis\n{{ $(\"Product & Market Analysis Agent\").first().json.output }}\n\n## Strategic Recommendations\n{{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d7179dd5-a4ca-4e4e-967b-efb88097591a",
+      "name": "Compile Report",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1376,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "REPLACE_WITH_YOUR_DATA_TABLE_NAME"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "report_date": "={{ $json.report_date }}",
+            "company": "={{ $json.company }}",
+            "competitors": "={{ $json.competitors }}",
+            "competitor_research": "={{ $json.competitor_research }}",
+            "product_market_analysis": "={{ $json.product_market_analysis }}",
+            "strategic_recommendations": "={{ $json.strategic_recommendations }}",
+            "full_report": "={{ $json.full_report }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "report_date",
+              "displayName": "report_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "competitors",
+              "displayName": "competitors",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "competitor_research",
+              "displayName": "competitor_research",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "product_market_analysis",
+              "displayName": "product_market_analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "strategic_recommendations",
+              "displayName": "strategic_recommendations",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "full_report",
+              "displayName": "full_report",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "5a31e3c0-60dd-4ca3-9380-d5044fb72d36",
+      "name": "Save to Data Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1600,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://www.electrive.com/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        -48,
+        416
+      ],
+      "id": "62416ca1-be3d-4ae8-85e7-d59f0ace81e2",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "title"
+            },
+            {
+              "fieldToAggregate": "link"
+            },
+            {
+              "fieldToAggregate": "pubDate"
+            },
+            {
+              "fieldToAggregate": "contentSnippet"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        176,
+        544
+      ],
+      "id": "dc65eb77-5e1b-48c0-9d72-6434c1183d8d",
+      "name": "Aggregate"
+    }
+  ],
+  "connections": {
+    "Every Monday 8:00": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Competitor Research Agent": {
+      "main": [
+        [
+          {
+            "node": "Product & Market Analysis Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (Research)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Competitor Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Product & Market Analysis Agent": {
+      "main": [
+        [
+          {
+            "node": "Strategy Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (Analysis)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Product & Market Analysis Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strategy Agent": {
+      "main": [
+        [
+          {
+            "node": "Compile Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (Strategy)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Strategy Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compile Report": {
+      "main": [
+        [
+          {
+            "node": "Save to Data Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Competitor Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}
